@@ -10,16 +10,13 @@ type_synonym data_block = "char list"
 
 fun init_block :: "nat \<Rightarrow> char list" where
 "init_block 0 = []" |
-"init_block n = (char_of_integer 0 # (init_block (n - 1)))"
+"init_block n = (CHR 0x00 # (init_block (n - 1)))"
 
 lemma init_block_size :
 "length (init_block n) = n"
   apply (induct n)
   apply (auto)
   done
-
-fun block_from_integers :: "integer list \<Rightarrow> char list" where
-"block_from_integers list = map char_of_integer list"
 
 (* a device is essentially a read_block function.  Inspired by
    https://www.isa-afp.org/browser_info/Isabelle2021/AFP/Jordan_Normal_Form/Matrix.html *)
@@ -50,7 +47,8 @@ fun write_all :: "dev \<Rightarrow> (nat * data_block) list \<Rightarrow> dev" w
 "write_all dev [] = dev" |
 "write_all dev ((bn, block) # bbs) =
    write_block (write_all dev bbs) bn block"
-(*
+
+(* potentially useful lemmas, but not actually used
 lemma write_all_empty : "write_all dev [] = dev"
   by simp
 
@@ -74,7 +72,6 @@ lemma write_nonempty_blocks :
   apply(auto)
   by (metis list.size(3) nat.distinct(1) write_block_def)
 
-
 (* function to demonstrate that even if we write any and all,
    except as long as we avoid the given block number/bn,
    the written device then still correctly returns
@@ -94,9 +91,9 @@ theorem read_block_returns_most_recently_written [simp] :
 
 (* demonstrate that we can write a block and read it again *)
 definition sample_block :: "data_block" where
-"sample_block = (block_from_integers [1, 2, 3, 4])"
+"sample_block = [CHR 0x01, CHR 0x02, CHR 0x03, CHR 0x04]"
 
-value "(write_block (initial_dev 4) 99 sample_block) 99"
+value "(write_block (initial_dev 16) 99 sample_block) 99"
 
 (* a read of something that hasn't been written returns a block of 0s *)
 value "(write_block (initial_dev 16) 99 sample_block) 98"
@@ -113,7 +110,7 @@ fun write_same_sized_blocks :: "dev \<Rightarrow> nat \<Rightarrow> (nat * data_
 theorem constant_block_size :
 "(length ((write_same_sized_blocks (initial_dev bs) bs writes) bn)) = bs"
   apply(induct writes arbitrary: bs)
-   apply(simp add: initial_dev_def init_block_size)
+  apply(simp add: initial_dev_def init_block_size)
   using initial_block_size write_block_def by force
 
 fun all_blocks :: "nat \<Rightarrow> nat \<Rightarrow> dev \<Rightarrow> data_block list" where
